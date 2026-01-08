@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Lit Exam - 50 Items</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .option-btn { transition: all 0.2s ease; }
+        .option-btn:hover:not(:disabled) { transform: translateX(5px); }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(229, 231, 235, 1);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans text-slate-900">
+
+    <div id="app" class="max-w-4xl mx-auto p-4 md:p-8">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-indigo-700 mb-2">Comprehensive Literature Exam</h1>
+            <p class="text-slate-500">50 Items: History, Illustrations, and Pedagogy</p>
+        </header>
+
+        <!-- Login / Main Menu -->
+        <div id="main-menu" class="max-w-md mx-auto fade-in">
+            <div class="glass-panel p-8 rounded-2xl shadow-sm border mb-6">
+                <label class="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wide">Enter Student Name</label>
+                <input type="text" id="student-name" placeholder="Full Name" class="w-full p-4 rounded-xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all mb-6 text-lg">
+                
+                <button onclick="checkNameAndStart()" class="w-full p-6 bg-indigo-600 text-white rounded-2xl shadow-lg shadow-indigo-100 hover:bg-indigo-700 group transition-all text-center">
+                    <div class="w-12 h-12 bg-indigo-500 rounded-full flex items-center justify-center mb-4 mx-auto group-hover:scale-110 transition-transform">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <h2 class="text-xl font-bold">Begin Exam</h2>
+                </button>
+            </div>
+        </div>
+
+        <!-- Quiz Container -->
+        <div id="quiz-container" class="hidden fade-in">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                <div>
+                    <span id="current-user-display" class="block text-lg font-bold text-slate-800">Student: Loading...</span>
+                    <span id="progress-text" class="text-xs font-semibold text-indigo-600 uppercase tracking-wider">Question 1 of 50</span>
+                </div>
+                
+                <div class="flex items-center gap-4">
+                    <div class="bg-indigo-50 px-4 py-2 rounded-lg border border-indigo-100">
+                        <span class="text-xs text-indigo-500 uppercase font-bold block">Current Score</span>
+                        <span id="live-score" class="text-xl font-black text-indigo-700">0</span>
+                    </div>
+                    <button onclick="exitToMenu()" class="text-slate-400 hover:text-red-500 flex items-center gap-1 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                        </svg>
+                        Quit
+                    </button>
+                </div>
+            </div>
+            
+            <div class="w-full bg-slate-200 h-2 rounded-full mb-8 overflow-hidden">
+                <div id="progress-bar" class="bg-indigo-600 h-full transition-all duration-300" style="width: 2%"></div>
+            </div>
+
+            <div class="glass-panel p-6 md:p-8 rounded-3xl shadow-xl border mb-6">
+                <h3 id="question-text" class="text-xl md:text-2xl font-semibold mb-8 leading-relaxed">Loading question...</h3>
+                <div id="options-grid" class="space-y-3">
+                    <!-- Options injected here -->
+                </div>
+            </div>
+
+            <div id="feedback" class="hidden p-4 rounded-xl mb-4 text-center font-medium"></div>
+            
+            <button id="next-btn" onclick="nextQuestion()" class="hidden w-full py-4 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-200">
+                Next Question
+            </button>
+        </div>
+
+        <!-- Results Container -->
+        <div id="results-container" class="hidden text-center fade-in">
+            <div class="glass-panel p-8 md:p-12 rounded-3xl shadow-xl border">
+                <div id="result-icon" class="w-24 h-24 mx-auto mb-6 rounded-full flex items-center justify-center bg-indigo-100 text-indigo-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-500 uppercase tracking-widest mb-2">Final Result for</h2>
+                <h3 id="result-name" class="text-3xl font-black text-slate-900 mb-6 underline decoration-indigo-300">Student Name</h3>
+                
+                <div class="text-7xl font-black text-indigo-600 mb-8" id="final-score">0%</div>
+                
+                <div class="grid grid-cols-2 gap-4 mb-8 max-w-sm mx-auto">
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                        <div class="text-sm text-slate-500 uppercase font-bold">Correct</div>
+                        <div class="text-2xl font-bold text-emerald-600" id="correct-count">0</div>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                        <div class="text-sm text-slate-500 uppercase font-bold">Items</div>
+                        <div class="text-2xl font-bold">50</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-3 max-w-sm mx-auto">
+                    <!-- Submit to Google Form Button -->
+                    <button id="submit-form-btn" onclick="submitToGoogleForm()" class="w-full py-4 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-100">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                        </svg>
+                        Submit Official Score
+                    </button>
+                    
+                    <button onclick="exitToMenu()" class="w-full py-4 bg-slate-100 text-slate-600 rounded-xl font-bold hover:bg-slate-200 transition-colors">
+                        Back to Main Menu
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            // --- 1700s HISTORY ---
+            { q: "Which philosopher's 'Tabula Rasa' theory influenced 1700s literature by suggesting children learn through experience?", a: ["John Locke", "Jean-Jacques Rousseau", "Isaac Newton", "Thomas Hobbes"], correct: 0 },
+            { q: "Who published 'A Little Pretty Pocket-Book' in 1744?", a: ["John Newbery", "Charles Perrault", "Walter Crane", "Edmund Evans"], correct: 0 },
+            { q: "Early 1700s Puritan literature viewed children as...", a: ["Naturally innocent", "Prone to sin and needing salvation", "Small adults with logic", "Tabula Rasa"], correct: 1 },
+            { q: "What was the primary focus of the mid-1700s era of children's literature?", a: ["Moral scare tactics", "Pure entertainment", "Education via amusement", "Scientific journals"], correct: 2 },
+            { q: "The 'Father of Children's Books' saw children as a separate publishing market. Who was he?", a: ["John Newbery", "John Locke", "Walter Crane", "Randolph Caldecott"], correct: 0 },
+            { q: "Which early book often featured a handle and a layer of transparent horn for protection?", a: ["Novel", "Hornbook", "Chapbook", "Picture book"], correct: 1 },
+            { q: "Translations of whose work brought 'Cinderella' and 'Sleeping Beauty' to English children in the late 1700s?", a: ["Grimm Brothers", "Hans Christian Andersen", "Charles Perrault", "Lewis Carroll"], correct: 2 },
+            { q: "In the 1700s, the shift in children's literature is often described as going from 'Fear to...'?", a: ["Knowledge", "Fun", "Obedience", "Logic"], correct: 1 },
+            { q: "What was the title of the first widely popular children's novel published by Newbery?", a: ["Robinson Crusoe", "Little Goody Two-Shoes", "Alice in Wonderland", "Tom Sawyer"], correct: 1 },
+            { q: "By the end of the 1700s, publishing for children had become...", a: ["Illegal", "A booming business", "Strictly for the church", "Limited to textbooks"], correct: 1 },
+
+            // --- THE GOLDEN AGE ---
+            { q: "The 'Golden Age' of children's picture books occurred during which century?", a: ["17th", "18th", "19th", "20th"], correct: 2 },
+            { q: "Who was the master printer that facilitated the color revolution in the Golden Age?", a: ["Edmund Evans", "John Newbery", "William Morris", "John Ruskin"], correct: 0 },
+            { q: "Which illustrator is known as 'The Decorator' of the Triumvirate?", a: ["Walter Crane", "Randolph Caldecott", "Kate Greenaway", "Beatrix Potter"], correct: 0 },
+            { q: "Who is celebrated for their 'Economy of Line' and ability to animate characters?", a: ["Walter Crane", "Randolph Caldecott", "Kate Greenaway", "Edmund Evans"], correct: 1 },
+            { q: "Kate Greenaway's characters were famous for wearing clothing from which era?", a: ["Medieval", "Victorian", "Regency", "Industrial"], correct: 2 },
+            { q: "Which artist's work was heavily influenced by Japanese Ukiyo-e prints and bold flat colors?", a: ["Walter Crane", "Randolph Caldecott", "Kate Greenaway", "Beatrix Potter"], correct: 0 },
+            { q: "Randolph Caldecott is often called the 'Father' of what specific format?", a: ["The Novel", "The Modern Picture Book", "The Comic Strip", "The Fairy Tale"], correct: 1 },
+            { q: "Walter Crane believed that a book should be a 'unified work of art,' including its...", a: ["Binding", "Typography", "Page Design", "All of the above"], correct: 3 },
+            { q: "Kate Greenaway's work often depicted an idealized childhood in what kind of settings?", "a": ["Industrial cities", "Ever-blooming gardens", "High seas", "Desert islands"], correct: 1 },
+            { q: "Whose illustrations were noted for having 'Interplay' where pictures expanded on the text's humor?", a: ["Walter Crane", "Randolph Caldecott", "Kate Greenaway", "John Newbery"], correct: 1 },
+
+            // --- MID-20TH CENTURY ---
+            { q: "What movement in the mid-to-late 20th century fueled the rise of multicultural literature?", a: ["Suffragette movement", "Civil Rights Movement", "Prohibition", "Environmental movement"], correct: 1 },
+            { q: "Literature that acts as a 'Mirror' allows children to...", a: ["See other cultures", "See themselves reflected authentically", "Learn how to dress", "Hide from reality"], correct: 1 },
+            { q: "Literature that acts as a 'Window' allows children to...", a: ["Understand their own culture", "Gain insights into different cultures", "Escape to fantasy worlds", "Practice reading skills"], correct: 1 },
+            { q: "The Mid-20th Century saw a shift toward which type of fiction?", a: ["Moralistic fables", "Realistic fiction", "Purely escapist fantasy", "Epic poetry"], correct: 1 },
+            { q: "Authors like Beverly Cleary and Judy Blume addressed 'Taboo' topics, such as...", a: ["Magic and dragons", "Divorce and body image", "Historical dates", "Spelling rules"], correct: 1 },
+            { q: "Prior to the multicultural movement, children's books were described as being part of a '_____ World'?", a: ["Multi-ethnic", "Global", "All-White", "Technological"], correct: 2 },
+            { q: "Which post-war shift occurred in children's literature content?", a: ["Return to Puritans", "Increase in grittier, honest depictions", "Ban on all fiction", "Move away from color"], correct: 1 },
+            { q: "Which author is known for writing about the lives of ordinary children dealing with real issues like growing up?", a: ["Beverly Cleary", "John Milton", "Isaac Watts", "Walter Crane"], correct: 0 },
+            { q: "The purpose of multicultural literature is to deconstruct _____ and promote understanding.", a: ["Grammar", "Stereotypes", "Buildings", "Math equations"], correct: 1 },
+            { q: "Who were early pioneers of culturally conscious works for children in the 1920s?", a: ["Langston Hughes and Zora Neale Hurston", "John Newbery", "The Triumvirate", "Locke and Rousseau"], correct: 0 },
+
+            // --- TEACHING MODELS ---
+            { q: "Which model of teaching literature is teacher-centered and views literature as a source of facts?", a: ["Cultural Model", "Language Model", "Personal Growth Model", "Information Model"], correct: 0 },
+            { q: "The Language Model focuses on how language is used in literary texts using techniques like...", a: ["Historical lectures", "Jumbled sentences and gap-filling", "Silent reading only", "Copying the whole book"], correct: 1 },
+            { q: "Which teaching model is the most student-centered and encourages interaction with the text?", a: ["Cultural Model", "Language Model", "Personal Growth Model", "Teacher Model"], correct: 2 },
+            { q: "The Personal Growth Model uses literature as a vehicle to promote...", a: ["Rote memorization", "Critical awareness and discussion", "Grammar rules only", "Quiet behavior"], correct: 1 },
+            { q: "In the Cultural Model, literature is seen as an artifact of historical and _____ circumstances.", a: ["Scientific", "Social", "Linguistic", "Technical"], correct: 1 },
+            { q: "EFL teachers using the Language Model focus on specific features such as vocabulary and...", a: ["Historical dates", "Grammatical structures", "Author's biography", "Price of the book"], correct: 1 },
+            { q: "Which model combines linguistic development with an appreciation for literature?", a: ["Cultural", "Language", "Personal Growth", "Basic"], correct: 2 },
+            { q: "Techniques like 'Prediction exercises' and 'Role-play' are common in which model?", a: ["Cultural", "Language", "Mathematical", "Strict"], correct: 1 },
+            { q: "Which model advocates literature as 'one of the most obvious means of attaining cultural insights'?", a: ["Language", "Cultural", "Personal Growth", "Structural"], correct: 1 },
+            { q: "In the Personal Growth Model, students are encouraged to examine different _____ related to the text.", a: ["Fonts", "Themes and topics", "Page numbers", "Ink types"], correct: 1 },
+
+            // --- MISCELLANEOUS ---
+            { q: "Who suggested that books should be 'enjoyable' to children rather than just educational?", a: ["John Locke", "Puritans", "Isaac Watts", "Edmund Evans"], correct: 0 },
+            { q: "What was the purpose of toys being included in Newbery's book packages?", a: ["To make them expensive", "To make them more appealing to children", "To follow a law", "To teach physics"], correct: 1 },
+            { q: "Crane's influence came from which art movement?", a: ["Surrealism", "Arts and Crafts Movement", "Pop Art", "Cubism"], correct: 1 },
+            { q: "Caldecott's style is most noted for its sense of...", a: ["Stillness", "Movement and action", "Darkness", "Symmetry"], correct: 1 },
+            { q: "Greenaway's 'Idealized Childhood' featured children who were always...", a: ["Angry", "Sweet-natured and innocent", "Working in factories", "Studying Greek"], correct: 1 },
+            { q: "What sparked a fashion revival in the late 19th century?", a: ["Crane's borders", "Greenaway's character costumes", "Newbery's novels", "Locke's essays"], correct: 1 },
+            { q: "Multicultural literature serves as both a mirror and a _____?", a: ["Door", "Window", "Wall", "Roof"], correct: 1 },
+            { q: "The Language Model approaches texts in a _____ and methodological manner.", a: ["Random", "Systematic", "Careless", "Biased"], correct: 1 },
+            { q: "The Cultural Model treats the teacher as the _____ of knowledge.", a: ["Opponent", "Delegator/Source", "Student", "Observer"], correct: 1 },
+            { q: "Personal Growth Model requires students to be _____ receivers of knowledge?", a: ["Passive", "Active and interactional", "Silent", "Uninterested"], correct: 1 }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let shuffledQuestions = [];
+        let userName = "";
+
+        function checkNameAndStart() {
+            const nameInput = document.getElementById('student-name');
+            if (nameInput.value.trim().length < 2) {
+                nameInput.classList.add('border-red-500');
+                nameInput.placeholder = "Please enter a valid name";
+                return;
+            }
+            userName = nameInput.value.trim();
+            startQuiz();
+        }
+
+        function startQuiz() {
+            shuffledQuestions = [...quizData].sort(() => Math.random() - 0.5);
+            currentQuestionIndex = 0;
+            score = 0;
+            
+            document.getElementById('main-menu').classList.add('hidden');
+            document.getElementById('quiz-container').classList.remove('hidden');
+            document.getElementById('results-container').classList.add('hidden');
+            
+            document.getElementById('current-user-display').innerText = `Student: ${userName}`;
+            document.getElementById('live-score').innerText = "0";
+            
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const question = shuffledQuestions[currentQuestionIndex];
+            document.getElementById('progress-text').innerText = `Question ${currentQuestionIndex + 1} of 50`;
+            document.getElementById('progress-bar').style.width = `${((currentQuestionIndex + 1) / 50) * 100}%`;
+            
+            document.getElementById('question-text').innerText = question.q;
+            const optionsGrid = document.getElementById('options-grid');
+            optionsGrid.innerHTML = '';
+            
+            question.a.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full text-left p-4 md:p-5 rounded-2xl border-2 border-slate-100 hover:border-indigo-300 hover:bg-indigo-50 font-medium bg-white";
+                btn.innerText = option;
+                btn.onclick = () => selectOption(index, btn);
+                optionsGrid.appendChild(btn);
+            });
+
+            document.getElementById('next-btn').classList.add('hidden');
+            document.getElementById('feedback').classList.add('hidden');
+            window.scrollTo(0, 0);
+        }
+
+        function selectOption(index, btn) {
+            const question = shuffledQuestions[currentQuestionIndex];
+            const allBtns = document.querySelectorAll('.option-btn');
+            
+            allBtns.forEach(b => b.disabled = true);
+            
+            const feedback = document.getElementById('feedback');
+            feedback.classList.remove('hidden');
+
+            if (index === question.correct) {
+                btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-700');
+                feedback.innerText = "Correct!";
+                feedback.className = "p-4 rounded-xl mb-4 text-center font-bold bg-emerald-100 text-emerald-700 fade-in";
+                score++;
+                document.getElementById('live-score').innerText = score;
+            } else {
+                btn.classList.add('border-red-500', 'bg-red-50', 'text-red-700');
+                feedback.innerText = `Incorrect. The correct answer was: ${question.a[question.correct]}`;
+                feedback.className = "p-4 rounded-xl mb-4 text-center font-bold bg-red-100 text-red-700 fade-in";
+                allBtns[question.correct].classList.add('border-emerald-500', 'bg-emerald-50');
+            }
+
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < 50) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('quiz-container').classList.add('hidden');
+            document.getElementById('results-container').classList.remove('hidden');
+            
+            document.getElementById('result-name').innerText = userName;
+            const percentage = Math.round((score / 50) * 100);
+            document.getElementById('final-score').innerText = `${percentage}%`;
+            document.getElementById('correct-count').innerText = score;
+            
+            const icon = document.getElementById('result-icon');
+            if (percentage >= 75) {
+                icon.className = "w-24 h-24 mx-auto mb-6 rounded-full flex items-center justify-center bg-emerald-100 text-emerald-600";
+            } else if (percentage >= 50) {
+                icon.className = "w-24 h-24 mx-auto mb-6 rounded-full flex items-center justify-center bg-blue-100 text-blue-600";
+            } else {
+                icon.className = "w-24 h-24 mx-auto mb-6 rounded-full flex items-center justify-center bg-red-100 text-red-600";
+            }
+        }
+
+        function submitToGoogleForm() {
+            // Construct the Prefilled Google Form URL
+            const baseUrl = "https://docs.google.com/forms/d/e/1FAIpQLSeqJ1wR_0aT3uk5EUrE07idiIU2FxDcPmGji3Ad_WI_Me2A7Q/viewform";
+            const scoreString = `${score}/50`;
+            const finalUrl = `${baseUrl}?usp=pp_url&entry.1172826810=${encodeURIComponent(userName)}&entry.682114920=${encodeURIComponent(scoreString)}`;
+            
+            // Open in new tab
+            window.open(finalUrl, '_blank');
+        }
+
+        function exitToMenu() {
+            document.getElementById('main-menu').classList.remove('hidden');
+            document.getElementById('quiz-container').classList.add('hidden');
+            document.getElementById('results-container').classList.add('hidden');
+            document.getElementById('student-name').value = "";
+        }
+    </script>
+</body>
+</html>
